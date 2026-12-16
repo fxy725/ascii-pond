@@ -452,12 +452,16 @@
   transform: rotateY(var(--angle)) translateZ(var(--ring-depth));
   backface-visibility: hidden;
 }
+.about-project-card:has(img) {
+  background-color: transparent;
+}
 .about-project-card img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   user-select: none;
+  transform: scale(1.01);
   transition: transform 0.24s ease, filter 0.24s ease;
 }
 .about-project-link {
@@ -467,7 +471,7 @@
   cursor: pointer;
 }
 .about-project-link:hover img {
-  transform: scale(1.03);
+  transform: scale(1.045);
   filter: brightness(1.06);
 }
 .about-project-link:focus-visible {

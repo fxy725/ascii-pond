@@ -1,0 +1,3 @@
+Contact email brand marks used for identification.
+gmail.svg | https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg
+qqmail.png | https://mail.qq.com/zh_CN/htmledition/images/favicon/qqmail_favicon_96h.png

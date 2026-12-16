@@ -1,0 +1,68 @@
+{
+  "site": {
+    "name": "YourName",
+    "url": "https://example.com",
+    "description": "expression of self",
+    "shareImage": "/opengraph-image",
+    "githubUrl": "https://github.com/your-username"
+  },
+  "icons": {
+    "favicon": "/private/icons/favicon.ico",
+    "icon32": "/private/icons/icon-32.png",
+    "apple": "/private/icons/apple-icon.png"
+  },
+  "home": {
+    "zh": {
+      "greeting": "你好，",
+      "schoolPrefix": "欢迎来到 ",
+      "schoolName": "我的个人主页",
+      "schoolUrl": "https://example.com",
+      "schoolSuffix": "。",
+      "bioLine": "这里展示我的互动实验、项目与演示。"
+    },
+    "en": {
+      "greeting": "Hello.",
+      "schoolPrefix": "Welcome to ",
+      "schoolName": "my personal site",
+      "schoolUrl": "https://example.com",
+      "schoolSuffix": ".",
+      "bioLine": "Interactive experiments, projects, and demos."
+    }
+  },
+  "about": {
+    "bio": {
+      "zh": {
+        "bioFirst": "我是一名编程爱好者。",
+        "bioSecond": "主要兴趣在于游戏开发与交互设计。",
+        "bioContactNote": "以下是我的联系方式，点按即可复制。"
+      },
+      "en": {
+        "bioFirst": "I am a programming enthusiast.",
+        "bioSecond": "Interested in game development and interactive design.",
+        "bioContactNote": "Here are my contacts — click to copy."
+      }
+    },
+    "contacts": [
+      {
+        "id": "gmail",
+        "email": "hello@example.com",
+        "label": "Gmail",
+        "icon": "/icons/contact/gmail.svg",
+        "piece": "left",
+        "color": "crimson"
+      },
+      {
+        "id": "qq",
+        "email": "contact@example.com",
+        "label": "QQ Mail",
+        "icon": "/icons/contact/qqmail.png",
+        "piece": "right",
+        "color": "amber"
+      }
+    ],
+    "nailong": null,
+    "projectCovers": []
+  },
+  "demoVideos": [],
+  "registration": null
+}

@@ -1,0 +1,11 @@
+{
+  "host": "203.0.113.10",
+  "port": 22,
+  "user": "ubuntu",
+  "identityFile": "C:/path/to/your/private-key.pem",
+  "knownHostsFile": ".local/known_hosts",
+  "region": "ap-shanghai",
+  "zone": "ap-shanghai-5",
+  "remoteRoot": "/opt/pond-next",
+  "service": "pond-next"
+}

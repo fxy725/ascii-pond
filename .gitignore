@@ -1,0 +1,14 @@
+node_modules/
+.next/
+*.tsbuildinfo
+.env*
+!.env.example
+.local/
+public/private/
+*.pem
+*.key
+AGENTS.md
+Kakaa.code-workspace
+docs/
+deploy/*
+!deploy/server.example.json

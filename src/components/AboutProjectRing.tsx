@@ -29,8 +29,10 @@ const projectCards: ProjectCardItem[] = placeholderTints.map((tint, index) => {
   return { id: `slot-${index + 1}`, tint };
 });
 
+const initialStep = configuredCovers.length >= 3 ? 1 : 0;
+
 export default function AboutProjectRing({ chinese }: { chinese: boolean }) {
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(initialStep);
   const count = projectCards.length;
   const angle = 360 / count;
   const active = ((step % count) + count) % count;

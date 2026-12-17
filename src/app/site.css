@@ -1,3 +1,37 @@
+/* Minimal custom scrollbar matching the site's warm monochrome palette. */
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  .demo-chapters-list {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--foreground-color) 20%, transparent)
+      transparent;
+  }
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--foreground-color) 18%, transparent);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--foreground-color) 36%, transparent);
+}
+::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--foreground-color) 50%, transparent);
+}
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+  display: none;
+  background: transparent;
+}
+
 @font-face {
   font-family: "Source Han Sans SC Navigation";
   src: url("/fonts/source-han-sans-sc-navigation.woff2") format("woff2");

@@ -1465,3 +1465,338 @@
 .game-drag-overlay .game-cover { box-shadow: 0 12px 28px rgb(0 0 0 / 45%); }
 .games-drop-empty { min-height: 90px; border: 1px dashed color-mix(in srgb, var(--foreground-color) 15%, transparent); }
 .games-save-warning { margin-top: 24px; font-size: 12px; opacity: .6; }
+
+/* Private /monitor analytics dashboard, matching the site's warm monochrome cards. */
+.monitor-page {
+  width: min(100%, 1160px);
+  margin: 0 auto;
+  padding: 132px 24px 80px;
+  color: var(--foreground-color);
+  font-family:
+    var(--font-geist-sans), "Source Han Sans SC Navigation", sans-serif;
+}
+.monitor-gate-wrap {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding-top: 96px;
+}
+.monitor-gate {
+  width: min(100%, 360px);
+  padding: 28px 24px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--foreground-color) 4.5%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.monitor-gate h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+}
+.monitor-gate p {
+  margin: 0;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--foreground-color) 62%, transparent);
+}
+.monitor-input,
+.monitor-search {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--foreground-color) 14%, transparent);
+  background: color-mix(in srgb, var(--background-color) 75%, transparent);
+  color: var(--foreground-color);
+  font-size: 13px;
+  outline: none;
+}
+.monitor-input:focus,
+.monitor-search:focus {
+  border-color: color-mix(in srgb, var(--foreground-color) 42%, transparent);
+}
+.monitor-search {
+  width: min(100%, 240px);
+}
+.monitor-error {
+  margin: 0;
+  font-size: 12.5px;
+  color: #e06c5c;
+}
+.monitor-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.monitor-header h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+}
+.monitor-subtitle {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--foreground-color) 48%, transparent);
+}
+.monitor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.monitor-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--foreground-color) 5%, transparent);
+  gap: 2px;
+}
+.monitor-seg-btn {
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 11px;
+  background: transparent;
+  color: color-mix(in srgb, var(--foreground-color) 65%, transparent);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.monitor-seg-btn:hover {
+  color: var(--foreground-color);
+}
+.monitor-seg-btn[data-active="true"] {
+  background: color-mix(in srgb, var(--foreground-color) 12%, transparent);
+  color: var(--foreground-color);
+  font-weight: 500;
+}
+.monitor-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 14px;
+  background: color-mix(in srgb, var(--foreground-color) 7%, transparent);
+  color: var(--foreground-color);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, opacity 0.14s ease;
+}
+.monitor-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground-color) 13%, transparent);
+}
+.monitor-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.monitor-btn-primary {
+  background: var(--foreground-color);
+  color: var(--background-color);
+  font-weight: 500;
+  padding: 10px 14px;
+}
+.monitor-btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground-color) 86%, transparent);
+}
+.monitor-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--foreground-color) 72%, transparent);
+  cursor: pointer;
+}
+.monitor-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.monitor-card {
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--foreground-color) 4.5%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.monitor-card-label {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--foreground-color) 54%, transparent);
+}
+.monitor-card-value {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.monitor-card-meta {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--foreground-color) 52%, transparent);
+}
+.monitor-section {
+  margin-top: 28px;
+}
+.monitor-section h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--foreground-color) 86%, transparent);
+}
+.monitor-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.monitor-trend {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 6px;
+  padding: 16px 14px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--foreground-color) 4.5%, transparent);
+  height: 148px;
+}
+.monitor-trend-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.monitor-trend-num {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10.5px;
+  height: 14px;
+  color: color-mix(in srgb, var(--foreground-color) 58%, transparent);
+}
+.monitor-trend-bar-wrap {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.monitor-trend-bar {
+  width: min(100%, 20px);
+  border-radius: 4px 4px 2px 2px;
+  background: color-mix(in srgb, var(--foreground-color) 32%, transparent);
+}
+.monitor-trend-day {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10px;
+  color: color-mix(in srgb, var(--foreground-color) 42%, transparent);
+}
+.monitor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.monitor-row-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--foreground-color) 4.5%, transparent);
+}
+.monitor-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.monitor-row-sub {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--foreground-color) 58%, transparent);
+}
+.monitor-tags {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.monitor-tag {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--foreground-color) 7%, transparent);
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--foreground-color) 76%, transparent);
+}
+.monitor-section-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.monitor-table-wrap {
+  overflow-x: auto;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--foreground-color) 4.5%, transparent);
+}
+.monitor-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.monitor-table th,
+.monitor-table td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--foreground-color) 7%, transparent);
+  vertical-align: top;
+}
+.monitor-table tr:last-child td {
+  border-bottom: 0;
+}
+.monitor-table th {
+  font-weight: 500;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--foreground-color) 52%, transparent);
+  white-space: nowrap;
+}
+.monitor-mono {
+  font-family: var(--font-geist-mono), monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.monitor-cell-main {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+}
+.monitor-cell-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--foreground-color) 62%, transparent);
+}
+.monitor-muted {
+  color: color-mix(in srgb, var(--foreground-color) 38%, transparent);
+}
+.monitor-empty {
+  margin: 0;
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--foreground-color) 48%, transparent);
+}
+@media (max-width: 900px) {
+  .monitor-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .monitor-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .monitor-page {
+    padding: max(116px, calc(15vw + 40px)) 16px 64px;
+  }
+  .monitor-trend {
+    gap: 3px;
+    padding: 12px 8px 10px;
+  }
+  .monitor-trend-day {
+    font-size: 9px;
+  }
+}

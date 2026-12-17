@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "./LanguageProvider";
+import { sendTrackEvent } from "./AnalyticsTracker";
 import { demoVideos, type DemoChapter, type DemoVideo } from "@/content/demo";
 
 type DogeTimelinePreview = {
@@ -159,6 +160,47 @@ function DemoPlayerCard({
     let pollTimer: number | null = null;
     let boundVideo: HTMLVideoElement | null = null;
 
+    // Video watch analytics state for this player instance.
+    let watchId = "";
+    let watchedSec = 0;
+    let maxTimeSec = 0;
+    let durationSec = 0;
+    let lastSampleTime: number | null = null;
+    let lastFlushAt = 0;
+    const viewedChapters = new Set<string>();
+
+    const ensureWatchId = () => {
+      if (!watchId) {
+        watchId =
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `${item.id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      }
+      return watchId;
+    };
+
+    const flushVideoStats = (force = false) => {
+      if (!watchId) return;
+      const now = Date.now();
+      if (!force && now - lastFlushAt < 8000) return;
+      lastFlushAt = now;
+      const maxPct =
+        durationSec > 0
+          ? Math.min(100, Math.round((maxTimeSec / durationSec) * 100))
+          : 0;
+      sendTrackEvent({
+        type: "video",
+        watchId,
+        videoId: item.id,
+        videoTitle: item.title,
+        watchedSec: Math.round(watchedSec),
+        maxTimeSec: Math.round(maxTimeSec),
+        durationSec: Math.round(durationSec),
+        maxPct,
+        chapters: Array.from(viewedChapters),
+      });
+    };
+
     readyRef.current = false;
     setFailed(false);
     setIsPlaying(false);
@@ -166,8 +208,27 @@ function DemoPlayerCard({
     const syncActiveChapter = () => {
       const videoEl = instanceRef.current?.video;
       if (!videoEl || !Number.isFinite(videoEl.currentTime)) return;
-      const next = resolveChapterIndex(item.chapters, videoEl.currentTime);
+      const t = videoEl.currentTime;
+      const dur = Number.isFinite(videoEl.duration) ? videoEl.duration : 0;
+      if (dur > 0) durationSec = dur;
+      if (t > maxTimeSec) maxTimeSec = t;
+      if (!videoEl.paused) {
+        if (lastSampleTime !== null) {
+          const delta = t - lastSampleTime;
+          if (delta > 0 && delta <= 2.5) {
+            watchedSec += delta;
+          }
+        }
+        lastSampleTime = t;
+      } else {
+        lastSampleTime = null;
+      }
+      const next = resolveChapterIndex(item.chapters, t);
+      if (watchId && item.chapters[next]) {
+        viewedChapters.add(item.chapters[next].title);
+      }
       setActiveChapter((prev) => (prev === next ? prev : next));
+      flushVideoStats(false);
     };
 
     const bindVideoListener = () => {
@@ -229,6 +290,19 @@ function DemoPlayerCard({
           onPlayStart(item.id);
           bindVideoListener();
           applyTimelineChapters(player, chineseRef.current);
+          ensureWatchId();
+          const videoEl = instanceRef.current?.video;
+          if (videoEl && Number.isFinite(videoEl.currentTime)) {
+            lastSampleTime = videoEl.currentTime;
+            if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+              durationSec = videoEl.duration;
+            }
+            const chIdx = resolveChapterIndex(item.chapters, videoEl.currentTime);
+            if (item.chapters[chIdx]) {
+              viewedChapters.add(item.chapters[chIdx].title);
+            }
+          }
+          flushVideoStats(true);
           if (pollTimer === null) {
             pollTimer = window.setInterval(() => {
               bindVideoListener();
@@ -240,6 +314,8 @@ function DemoPlayerCard({
         player.on?.("pause", () => {
           if (cancelled) return;
           setIsPlaying(false);
+          lastSampleTime = null;
+          flushVideoStats(true);
           if (pollTimer !== null) {
             window.clearInterval(pollTimer);
             pollTimer = null;
@@ -249,6 +325,9 @@ function DemoPlayerCard({
         player.on?.("ended", () => {
           if (cancelled) return;
           setIsPlaying(false);
+          if (durationSec > 0) maxTimeSec = durationSec;
+          lastSampleTime = null;
+          flushVideoStats(true);
           if (pollTimer !== null) {
             window.clearInterval(pollTimer);
             pollTimer = null;
@@ -270,11 +349,16 @@ function DemoPlayerCard({
       }
     };
 
+    const onPageHide = () => flushVideoStats(true);
+    window.addEventListener("pagehide", onPageHide);
+
     void mountPlayer();
 
     return () => {
       cancelled = true;
       readyRef.current = false;
+      window.removeEventListener("pagehide", onPageHide);
+      flushVideoStats(true);
       if (pollTimer !== null) {
         window.clearInterval(pollTimer);
         pollTimer = null;

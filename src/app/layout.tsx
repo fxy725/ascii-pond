@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Navigation from "@/components/Navigation";
+import AnalyticsTracker from "@/components/AnalyticsTracker";
 import GameArtworkPrefetch from "@/components/GameArtworkPrefetch";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
@@ -114,6 +115,7 @@ export default function RootLayout({
           <LanguageProvider>
             <Navigation />
             {children}
+            <AnalyticsTracker />
             <GameArtworkPrefetch />
           </LanguageProvider>
         </ThemeProvider>

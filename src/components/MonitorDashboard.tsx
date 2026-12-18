@@ -9,9 +9,12 @@ import {
   type FormEvent,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { demoVideos } from "@/content/demo";
 import type {
   MonitorStatsPayload,
   MonitorTag,
+  VideoSegment,
+  VideoTrackRecord,
   VisitRecordItem,
 } from "@/lib/monitor-store";
 
@@ -30,6 +33,32 @@ const TAG_LABELS: Record<MonitorTag, string> = {
   sample: "示例",
 };
 
+const PAGE_LABELS: Record<string, string> = {
+  "/": "池塘页",
+  "/about": "关于页",
+  "/demo": "演示页",
+};
+
+const DEVICE_LABELS: Record<string, string> = {
+  Desktop: "桌面端",
+  Mobile: "移动端",
+  Tablet: "平板",
+  Bot: "爬虫",
+};
+
+const FALLBACK_DURATIONS: Record<string, number> = {
+  "mine-planet": 243,
+  "farm-story": 260,
+};
+
+function formatPageName(pathname: string): string {
+  return PAGE_LABELS[pathname] ?? pathname;
+}
+
+function formatDeviceName(device: string): string {
+  return DEVICE_LABELS[device] ?? device;
+}
+
 function formatDuration(sec: number): string {
   const safe = Math.max(0, Math.round(sec));
   if (safe < 60) return `${safe}s`;
@@ -39,6 +68,13 @@ function formatDuration(sec: number): string {
   const h = Math.floor(m / 60);
   const remM = m % 60;
   return `${h}h ${remM}m`;
+}
+
+function formatClock(sec: number): string {
+  const safe = Math.max(0, Math.round(sec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 function formatTime(ts: number): string {
@@ -77,9 +113,140 @@ function matchesFilter(
   enabled: Record<FilterCategory, boolean>,
 ): boolean {
   if (visit.tags.length === 0) return enabled.normal;
-  // Every tag on the visit must be allowed — except when sample is checked alongside normal/bot/admin:
-  // A record is shown if ALL of its tags are enabled (e.g. a sample bot requires both sample & bot enabled).
   return visit.tags.every((tag) => enabled[tag]);
+}
+
+function VideoWatchTimeline({ watch }: { watch: VideoTrackRecord }) {
+  const videoMeta = demoVideos.find((v) => v.id === watch.videoId);
+  const totalSec = Math.max(
+    1,
+    watch.durationSec || FALLBACK_DURATIONS[watch.videoId] || watch.maxTimeSec || 240,
+  );
+
+  const chapterTicks = useMemo(() => {
+    if (!videoMeta) return [];
+    return videoMeta.chapters
+      .filter((ch) => ch.seconds > 0 && ch.seconds < totalSec)
+      .map((ch) => ({
+        seconds: ch.seconds,
+        pct: Math.min(99, Math.max(1, (ch.seconds / totalSec) * 100)),
+      }));
+  }, [videoMeta, totalSec]);
+
+  const segments: VideoSegment[] = useMemo(() => {
+    if (watch.segments && watch.segments.length > 0) {
+      return watch.segments.map(([a, b]): VideoSegment => [
+        Math.max(0, Math.min(totalSec, a)),
+        Math.max(0, Math.min(totalSec, b)),
+      ]);
+    }
+    const end = Math.min(totalSec, Math.max(watch.maxTimeSec, watch.watchedSec));
+    return end > 0 ? [[0, end]] : [];
+  }, [watch.segments, watch.maxTimeSec, watch.watchedSec, totalSec]);
+
+  // Build non-overlapping endpoint time ticks for all watched solid segments.
+  const endpointMarks = useMemo(() => {
+    const raw: Array<{ sec: number; pct: number }> = [];
+    for (const [start, end] of segments) {
+      raw.push({ sec: start, pct: (start / totalSec) * 100 });
+      if (end > start) {
+        raw.push({ sec: end, pct: (end / totalSec) * 100 });
+      }
+    }
+    raw.sort((a, b) => a.pct - b.pct);
+
+    const placed: Array<{
+      sec: number;
+      pct: number;
+      row: 0 | 1;
+      align: "left" | "center" | "right";
+    }> = [];
+    let lastRow0Pct = -100;
+    let lastRow1Pct = -100;
+
+    for (const item of raw) {
+      // Skip duplicate timestamps within 1 second.
+      if (placed.length > 0 && Math.abs(placed[placed.length - 1].sec - item.sec) <= 1) {
+        continue;
+      }
+      const align: "left" | "center" | "right" =
+        item.pct < 8 ? "left" : item.pct > 92 ? "right" : "center";
+
+      let row: 0 | 1 = 0;
+      if (item.pct - lastRow0Pct < 11) {
+        if (item.pct - lastRow1Pct >= 11) {
+          row = 1;
+          lastRow1Pct = item.pct;
+        } else {
+          continue;
+        }
+      } else {
+        lastRow0Pct = item.pct;
+      }
+      placed.push({ ...item, row, align });
+    }
+    return placed;
+  }, [segments, totalSec]);
+
+  const hasSecondRow = endpointMarks.some((m) => m.row === 1);
+
+  return (
+    <div className="monitor-video-card">
+      <div className="monitor-video-head">
+        <strong>{watch.videoTitle}</strong>
+        <span className="monitor-mono monitor-muted">
+          {formatClock(totalSec)}
+        </span>
+      </div>
+
+      <div className="monitor-timeline">
+        <div className="monitor-timeline-rail">
+          <div className="monitor-timeline-dashed" />
+          {chapterTicks.map((tick) => (
+            <span
+              key={tick.seconds}
+              className="monitor-timeline-chapter-tick"
+              style={{ left: `${tick.pct}%` }}
+            />
+          ))}
+          {segments.map(([start, end], idx) => {
+            const leftPct = (start / totalSec) * 100;
+            const widthPct = Math.max(1.2, ((end - start) / totalSec) * 100);
+            return (
+              <span
+                key={`${start}-${end}-${idx}`}
+                className="monitor-timeline-solid"
+                style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+              >
+                <i className="monitor-timeline-dot monitor-timeline-dot-start" />
+                <i className="monitor-timeline-dot monitor-timeline-dot-end" />
+              </span>
+            );
+          })}
+        </div>
+
+        <div
+          className={
+            hasSecondRow
+              ? "monitor-timeline-labels monitor-timeline-labels-two"
+              : "monitor-timeline-labels"
+          }
+        >
+          {endpointMarks.map((mark) => (
+            <span
+              key={`${mark.sec}-${mark.row}`}
+              className="monitor-timeline-time monitor-mono"
+              data-row={mark.row}
+              data-align={mark.align}
+              style={{ left: `${mark.pct}%` }}
+            >
+              {formatClock(mark.sec)}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function MonitorDashboard({
@@ -194,6 +361,26 @@ export default function MonitorDashboard({
     return () => window.removeEventListener("popstate", readFromUrl);
   }, []);
 
+  // Lock background page scroll cleanly (zero horizontal shift) while drawer is open.
+  useEffect(() => {
+    if (!selectedVisitId) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const sbWidth = window.innerWidth - html.clientWidth;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyPadding = body.style.paddingRight;
+
+    html.style.overflow = "hidden";
+    if (sbWidth > 0) {
+      body.style.paddingRight = `${sbWidth}px`;
+    }
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.paddingRight = prevBodyPadding;
+    };
+  }, [selectedVisitId]);
+
   const openVisit = useCallback((visitId: string, replace = false) => {
     setSelectedVisitId(visitId);
     const url = `/monitor?visit=${encodeURIComponent(visitId)}`;
@@ -228,7 +415,6 @@ export default function MonitorDashboard({
       if (markingAdmin) return;
       const nextAdmin = !visit.tags.includes("admin");
       setMarkingAdmin(true);
-      // Optimistic update for instant feedback.
       setStats((prev) => {
         if (!prev) return prev;
         return {
@@ -489,10 +675,10 @@ export default function MonitorDashboard({
               </div>
               <div className="monitor-trend">
                 {daily.map((d, index) => {
-                  const heightPct = Math.max(
-                    4,
-                    Math.round((d.pageViews / maxDailyPv) * 100),
-                  );
+                  const barPx =
+                    d.pageViews > 0
+                      ? Math.max(8, Math.round((d.pageViews / maxDailyPv) * 76))
+                      : 3;
                   const monthNum = Number(d.date.slice(5, 7));
                   const dayNum = Number(d.date.slice(8, 10));
                   const isMonthBoundary = index > 0 && dayNum === 1;
@@ -501,15 +687,17 @@ export default function MonitorDashboard({
                       key={d.date}
                       className="monitor-trend-col"
                       data-month-start={isMonthBoundary ? "true" : "false"}
-                      title={`${d.date} · 访问 ${d.pageViews} · 访客 ${d.uniqueIps}`}
                     >
-                      <span className="monitor-trend-num">
-                        {d.pageViews > 0 ? d.pageViews : ""}
-                      </span>
                       <div className="monitor-trend-bar-wrap">
+                        {d.pageViews > 0 && (
+                          <span className="monitor-trend-num">
+                            {d.pageViews}
+                          </span>
+                        )}
                         <div
                           className="monitor-trend-bar"
-                          style={{ height: `${heightPct}%` }}
+                          data-empty={d.pageViews === 0}
+                          style={{ height: `${barPx}px` }}
                         />
                       </div>
                       <span className="monitor-trend-day monitor-trend-day-full">
@@ -596,65 +784,80 @@ export default function MonitorDashboard({
               {filteredVisits.length === 0 ? (
                 <p className="monitor-empty">当前过滤条件下暂无访问记录</p>
               ) : (
-                filteredVisits.map((v) => {
-                  const totalVideoSec = v.watches.reduce(
-                    (acc, w) => acc + w.watchedSec,
-                    0,
-                  );
-                  return (
-                    <button
-                      key={v.visitId}
-                      type="button"
-                      className="monitor-visitor-row"
-                      onClick={() => openVisit(v.visitId)}
-                    >
-                      <div className="monitor-visitor-main">
-                        <div className="monitor-visitor-head">
-                          <span className="monitor-mono monitor-visitor-path">
-                            {v.path}
-                          </span>
-                          <span className="monitor-mono monitor-visitor-ip">
-                            {v.ip}
-                          </span>
-                          {v.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="monitor-badge"
-                              data-tag={tag}
-                            >
-                              {TAG_LABELS[tag]}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="monitor-visitor-meta">
-                          <span>
-                            {v.device} · {v.browser} · 停留{" "}
-                            {formatDuration(v.durationSec)} · 阅读{" "}
-                            {v.maxScrollPct}%
-                          </span>
-                          {v.watches.length > 0 && (
-                            <span>
-                              {" "}
-                              · 观看视频 {v.watches.length} 次（
-                              {formatDuration(totalVideoSec)}）
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="monitor-visitor-right">
-                        <span className="monitor-mono monitor-muted">
-                          {formatTime(v.ts)}
-                        </span>
+                filteredVisits.map((v) => (
+                  <button
+                    key={v.visitId}
+                    type="button"
+                    className="monitor-visit-row"
+                    onClick={() => openVisit(v.visitId)}
+                  >
+                    <div className="monitor-visit-col-page">
+                      <span className="monitor-visit-page-name">
+                        {formatPageName(v.path)}
+                      </span>
+                      {v.tags.map((tag) => (
                         <span
-                          className="monitor-visitor-chevron"
-                          aria-hidden="true"
+                          key={tag}
+                          className="monitor-badge"
+                          data-tag={tag}
                         >
-                          ›
+                          {TAG_LABELS[tag]}
                         </span>
-                      </div>
-                    </button>
-                  );
-                })
+                      ))}
+                    </div>
+
+                    <div className="monitor-visit-col-client">
+                      <span className="monitor-mono monitor-visit-ip">
+                        {v.ip}
+                      </span>
+                      <span className="monitor-pill">
+                        {formatDeviceName(v.device)}
+                      </span>
+                      <span className="monitor-pill">{v.browser}</span>
+                    </div>
+
+                    <div className="monitor-visit-col-metrics">
+                      <span className="monitor-metric-pair">
+                        <span className="monitor-metric-k">停留</span>
+                        <span className="monitor-mono">
+                          {formatDuration(v.durationSec)}
+                        </span>
+                      </span>
+                      <span className="monitor-metric-pair">
+                        <span className="monitor-metric-k">阅读</span>
+                        <span className="monitor-mono">{v.maxScrollPct}%</span>
+                      </span>
+                      {v.watches.length > 0 && (
+                        <span className="monitor-metric-pair">
+                          <span className="monitor-metric-k">视频</span>
+                          <span className="monitor-mono">
+                            {v.watches.length}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="monitor-visit-col-time">
+                      <span className="monitor-mono monitor-muted">
+                        {formatTime(v.ts)}
+                      </span>
+                      <svg
+                        className="monitor-row-chevron"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m9 6 6 6-6 6" />
+                      </svg>
+                    </div>
+                  </button>
+                ))
               )}
             </div>
           </section>
@@ -668,11 +871,6 @@ export default function MonitorDashboard({
         onClick={() => void fetchStats(true)}
         disabled={manualRefreshing}
         aria-label="刷新监控数据"
-        title="刷新"
-        style={{
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
-        }}
       >
         <svg
           className="monitor-refresh-icon"
@@ -721,7 +919,7 @@ export default function MonitorDashboard({
               <div className="monitor-drawer-head">
                 <div className="monitor-drawer-title-group">
                   <div className="monitor-visitor-head">
-                    <h2 className="monitor-mono">{activeVisit.path}</h2>
+                    <h2>{formatPageName(activeVisit.path)}</h2>
                     {activeVisit.tags.map((tag) => (
                       <span
                         key={tag}
@@ -732,9 +930,14 @@ export default function MonitorDashboard({
                       </span>
                     ))}
                   </div>
-                  <p className="monitor-drawer-sub monitor-mono">
-                    {activeVisit.ip} · {formatTime(activeVisit.ts)}
-                  </p>
+                  <div className="monitor-drawer-sub-row">
+                    <span className="monitor-mono monitor-selectable">
+                      {activeVisit.ip}
+                    </span>
+                    <span className="monitor-mono monitor-muted">
+                      {formatTime(activeVisit.ts)}
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -742,16 +945,36 @@ export default function MonitorDashboard({
                   onClick={closeVisit}
                   aria-label="关闭详情"
                 >
-                  ×
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
                 </button>
               </div>
 
               <div className="monitor-drawer-body" ref={drawerBodyRef}>
                 <div className="monitor-drawer-meta-bar">
-                  <span className="monitor-drawer-device">
-                    {activeVisit.device} · {activeVisit.browser}
-                    {activeVisit.referrer ? ` · ${activeVisit.referrer}` : ""}
-                  </span>
+                  <div className="monitor-drawer-pills">
+                    <span className="monitor-pill">
+                      {formatDeviceName(activeVisit.device)}
+                    </span>
+                    <span className="monitor-pill">{activeVisit.browser}</span>
+                    {activeVisit.referrer && (
+                      <span className="monitor-pill monitor-pill-ref monitor-selectable">
+                        {activeVisit.referrer}
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     className="monitor-btn monitor-admin-toggle"
@@ -765,7 +988,7 @@ export default function MonitorDashboard({
                   </button>
                 </div>
 
-                <div className="monitor-drawer-stats monitor-drawer-stats-3">
+                <div className="monitor-drawer-stats monitor-drawer-stats-2">
                   <div>
                     <span>停留时长</span>
                     <strong>{formatDuration(activeVisit.durationSec)}</strong>
@@ -774,56 +997,14 @@ export default function MonitorDashboard({
                     <span>滚动阅读</span>
                     <strong>{activeVisit.maxScrollPct}%</strong>
                   </div>
-                  <div>
-                    <span>视频观看</span>
-                    <strong>
-                      {activeVisit.watches.length > 0
-                        ? formatDuration(
-                            activeVisit.watches.reduce(
-                              (sum, w) => sum + w.watchedSec,
-                              0,
-                            ),
-                          )
-                        : "0s"}
-                    </strong>
-                  </div>
                 </div>
 
                 {activeVisit.watches.length > 0 && (
                   <section className="monitor-drawer-section">
-                    <h3>本次视频观看</h3>
+                    <h3>视频观看</h3>
                     <div className="monitor-list">
                       {activeVisit.watches.map((w) => (
-                        <div key={w.watchId} className="monitor-row-card">
-                          <div className="monitor-row-head">
-                            <strong>{w.videoTitle}</strong>
-                            <span className="monitor-mono monitor-muted">
-                              {w.maxPct}%
-                            </span>
-                          </div>
-                          <div className="monitor-row-sub">
-                            实际观看 {formatDuration(w.watchedSec)} · 最高看到{" "}
-                            {formatDuration(w.maxTimeSec)}
-                          </div>
-                          <div
-                            className="monitor-progress-track"
-                            aria-hidden="true"
-                          >
-                            <div
-                              className="monitor-progress-fill"
-                              style={{ width: `${Math.min(100, w.maxPct)}%` }}
-                            />
-                          </div>
-                          {w.chapters.length > 0 && (
-                            <div className="monitor-tags">
-                              {w.chapters.map((ch) => (
-                                <span key={ch} className="monitor-tag">
-                                  {ch}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                        <VideoWatchTimeline key={w.watchId} watch={w} />
                       ))}
                     </div>
                   </section>
@@ -847,10 +1028,10 @@ export default function MonitorDashboard({
                           className="monitor-sibling-row"
                           onClick={() => openVisit(other.visitId, true)}
                         >
-                          <div className="monitor-sibling-main">
+                          <div className="monitor-sibling-left">
                             <div className="monitor-visitor-head">
-                              <span className="monitor-mono">
-                                {other.path}
+                              <span className="monitor-visit-page-name">
+                                {formatPageName(other.path)}
                               </span>
                               {other.tags.map((tag) => (
                                 <span
@@ -862,24 +1043,32 @@ export default function MonitorDashboard({
                                 </span>
                               ))}
                             </div>
-                            <span className="monitor-sibling-sub">
-                              停留 {formatDuration(other.durationSec)} · 阅读{" "}
-                              {other.maxScrollPct}%
-                              {other.watches.length > 0
-                                ? ` · 视频 ${other.watches.length} 次`
-                                : ""}
-                            </span>
+                            <div className="monitor-sibling-metrics">
+                              <span>停留 {formatDuration(other.durationSec)}</span>
+                              <span>阅读 {other.maxScrollPct}%</span>
+                              {other.watches.length > 0 && (
+                                <span>视频 {other.watches.length}</span>
+                              )}
+                            </div>
                           </div>
-                          <div className="monitor-visitor-right">
+                          <div className="monitor-visit-col-time">
                             <span className="monitor-mono monitor-muted">
                               {formatTime(other.ts)}
                             </span>
-                            <span
-                              className="monitor-visitor-chevron"
+                            <svg
+                              className="monitor-row-chevron"
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
                               aria-hidden="true"
                             >
-                              ›
-                            </span>
+                              <path d="m9 6 6 6-6 6" />
+                            </svg>
                           </div>
                         </button>
                       ))}

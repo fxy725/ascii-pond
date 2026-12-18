@@ -168,6 +168,19 @@ function DemoPlayerCard({
     let lastSampleTime: number | null = null;
     let lastFlushAt = 0;
     const viewedChapters = new Set<string>();
+    const watchedSegments: Array<[number, number]> = [];
+
+    const recordSegment = (fromSec: number, toSec: number) => {
+      const start = Math.max(0, Math.round(fromSec));
+      const end = Math.max(start, Math.round(toSec));
+      const last = watchedSegments[watchedSegments.length - 1];
+      if (last && start <= last[1] + 2 && end >= last[0] - 2) {
+        last[0] = Math.min(last[0], start);
+        last[1] = Math.max(last[1], end);
+      } else {
+        watchedSegments.push([start, end]);
+      }
+    };
 
     const ensureWatchId = () => {
       if (!watchId) {
@@ -198,6 +211,7 @@ function DemoPlayerCard({
         durationSec: Math.round(durationSec),
         maxPct,
         chapters: Array.from(viewedChapters),
+        segments: watchedSegments.slice(0, 40),
       });
     };
 
@@ -217,6 +231,7 @@ function DemoPlayerCard({
           const delta = t - lastSampleTime;
           if (delta > 0 && delta <= 2.5) {
             watchedSec += delta;
+            recordSegment(lastSampleTime, t);
           }
         }
         lastSampleTime = t;

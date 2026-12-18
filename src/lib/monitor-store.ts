@@ -18,6 +18,8 @@ export type PageTrackRecord = {
   maxScrollPct: number;
 };
 
+export type VideoSegment = [number, number];
+
 export type VideoTrackRecord = {
   type: "video";
   watchId: string;
@@ -34,6 +36,7 @@ export type VideoTrackRecord = {
   durationSec: number;
   maxPct: number;
   chapters: string[];
+  segments?: VideoSegment[];
 };
 
 export type MonitorEventRecord = PageTrackRecord | VideoTrackRecord;
@@ -171,6 +174,36 @@ export function formatLocalDay(ts: number): string {
   return `${y}-${m}-${day}`;
 }
 
+export function mergeVideoSegments(
+  segments: VideoSegment[],
+  gapTolerance = 2,
+): VideoSegment[] {
+  const valid = segments
+    .filter(
+      (s): s is VideoSegment =>
+        Array.isArray(s) &&
+        s.length === 2 &&
+        Number.isFinite(s[0]) &&
+        Number.isFinite(s[1]) &&
+        s[1] >= s[0],
+    )
+    .map(([a, b]): VideoSegment => [Math.max(0, Math.round(a)), Math.max(0, Math.round(b))])
+    .sort((a, b) => a[0] - b[0]);
+
+  if (valid.length === 0) return [];
+  const merged: VideoSegment[] = [valid[0]];
+  for (let i = 1; i < valid.length; i += 1) {
+    const [start, end] = valid[i];
+    const last = merged[merged.length - 1];
+    if (start <= last[1] + gapTolerance) {
+      if (end > last[1]) last[1] = end;
+    } else {
+      merged.push([start, end]);
+    }
+  }
+  return merged;
+}
+
 export function getMonitorStats(options: {
   rangeDays: number;
 }): MonitorStatsPayload {
@@ -207,11 +240,15 @@ export function getMonitorStats(options: {
           if (rec.isSample) prev.isSample = true;
         }
       } else if (rec.type === "video") {
+        const incomingSegs = Array.isArray(rec.segments)
+          ? mergeVideoSegments(rec.segments)
+          : [];
         const prev = watchesById.get(rec.watchId);
         if (!prev) {
           watchesById.set(rec.watchId, {
             ...rec,
             chapters: Array.isArray(rec.chapters) ? [...rec.chapters] : [],
+            segments: incomingSegs,
           });
         } else {
           prev.ts = Math.max(prev.ts, rec.ts);
@@ -223,6 +260,12 @@ export function getMonitorStats(options: {
           if (Array.isArray(rec.chapters)) {
             const set = new Set([...prev.chapters, ...rec.chapters]);
             prev.chapters = Array.from(set);
+          }
+          if (incomingSegs.length > 0) {
+            prev.segments = mergeVideoSegments([
+              ...(prev.segments ?? []),
+              ...incomingSegs,
+            ]);
           }
         }
       }

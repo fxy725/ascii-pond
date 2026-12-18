@@ -96,6 +96,19 @@ export async function POST(request: Request) {
           .filter(Boolean)
           .slice(0, 20)
       : [];
+    const segments = Array.isArray(body.segments)
+      ? body.segments
+          .filter(
+            (s): s is [number, number] =>
+              Array.isArray(s) && s.length === 2,
+          )
+          .map(([a, b]): [number, number] => [
+            clampInt(a, 0, 86400),
+            clampInt(b, 0, 86400),
+          ])
+          .filter(([a, b]) => b >= a)
+          .slice(0, 40)
+      : [];
 
     try {
       appendMonitorEvent({
@@ -113,6 +126,7 @@ export async function POST(request: Request) {
         durationSec,
         maxPct,
         chapters,
+        segments,
       });
     } catch {
       // Never break visitor experience if disk write fails.

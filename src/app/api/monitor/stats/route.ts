@@ -25,9 +25,8 @@ export async function GET(request: Request) {
   const daysParam = url.searchParams.get("days") ?? "30";
   const rangeDays =
     daysParam === "all" ? 0 : Math.max(1, Math.min(365, Number(daysParam) || 30));
-  const includeBots = url.searchParams.get("bots") === "1";
 
-  const stats = getMonitorStats({ rangeDays, includeBots });
+  const stats = getMonitorStats({ rangeDays });
   return NextResponse.json(stats, {
     headers: { "Cache-Control": "no-store" },
   });

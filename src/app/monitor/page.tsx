@@ -24,9 +24,7 @@ export default async function MonitorPage() {
   const cookieStore = await cookies();
   const token = cookieStore.get(MONITOR_COOKIE_NAME)?.value;
   const authenticated = isMonitorCookieValid(token);
-  const initialStats = authenticated
-    ? getMonitorStats({ rangeDays: 30, includeBots: false })
-    : null;
+  const initialStats = authenticated ? getMonitorStats({ rangeDays: 30 }) : null;
 
   return (
     <MonitorDashboard

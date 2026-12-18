@@ -1828,6 +1828,228 @@
   font-size: 13px;
   color: color-mix(in srgb, var(--foreground-color) 48%, transparent);
 }
+.monitor-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.monitor-list-title {
+  margin: 0 !important;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.monitor-list-count {
+  font-family: var(--font-geist-mono), monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--foreground-color) 46%, transparent);
+}
+.monitor-filter-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+.monitor-filter-btn {
+  min-width: 74px;
+}
+.monitor-filter-btn[data-active="true"] {
+  background: color-mix(in srgb, var(--foreground-color) 12%, transparent);
+}
+.monitor-filter-caret {
+  transition: transform 0.16s ease;
+}
+.monitor-filter-caret[data-open="true"] {
+  transform: rotate(180deg);
+}
+.monitor-filter-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 172px;
+  padding: 6px;
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--foreground-color) 7%,
+    var(--background-color)
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--foreground-color) 11%, transparent),
+    0 10px 26px rgb(0 0 0 / 26%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.monitor-filter-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.monitor-filter-item:hover {
+  background: color-mix(in srgb, var(--foreground-color) 8%, transparent);
+}
+.monitor-filter-item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.monitor-visit-panel {
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+}
+.monitor-visit-panel .monitor-empty {
+  margin: auto;
+}
+.monitor-visitor-path {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.monitor-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.monitor-badge[data-tag="bot"] {
+  background: color-mix(in srgb, #6a8fa8 22%, transparent);
+  color: color-mix(in srgb, #8eb9d6 88%, var(--foreground-color));
+}
+.monitor-badge[data-tag="admin"] {
+  background: color-mix(in srgb, #c9863c 22%, transparent);
+  color: color-mix(in srgb, #e5a95e 88%, var(--foreground-color));
+}
+.monitor-badge[data-tag="sample"] {
+  background: color-mix(in srgb, #8b73b8 22%, transparent);
+  color: color-mix(in srgb, #b8a3e0 88%, var(--foreground-color));
+}
+.monitor-fab-refresh {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 60;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--foreground-color) 9%, var(--background-color));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--foreground-color) 12%, transparent),
+    0 6px 20px rgb(0 0 0 / 22%);
+  color: color-mix(in srgb, var(--foreground-color) 82%, transparent);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+.monitor-fab-refresh:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground-color) 14%, var(--background-color));
+  color: var(--foreground-color);
+  transform: translateY(-1px);
+}
+.monitor-fab-refresh:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.monitor-fab-refresh[data-loading="true"] .monitor-refresh-icon {
+  animation: demo-spin 0.72s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .monitor-fab-refresh[data-loading="true"] .monitor-refresh-icon {
+    animation: none;
+  }
+}
+.monitor-drawer-title-group {
+  min-width: 0;
+}
+.monitor-drawer-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.monitor-drawer-device {
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--foreground-color) 58%, transparent);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.monitor-admin-toggle {
+  min-width: 96px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.monitor-admin-toggle[data-marked="true"] {
+  background: color-mix(in srgb, #c9863c 22%, transparent);
+  color: color-mix(in srgb, #e5a95e 88%, var(--foreground-color));
+}
+.monitor-drawer-stats-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.monitor-drawer-section h3 {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.monitor-drawer-count {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--foreground-color) 46%, transparent);
+}
+.monitor-sibling-list {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--foreground-color) 4%, transparent);
+  overflow: hidden;
+}
+.monitor-sibling-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 0;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--foreground-color) 7%, transparent);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+.monitor-sibling-row:last-child {
+  border-bottom: 0;
+}
+.monitor-sibling-row:hover {
+  background: color-mix(in srgb, var(--foreground-color) 6.5%, transparent);
+}
+.monitor-sibling-main {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.monitor-sibling-sub {
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--foreground-color) 56%, transparent);
+}
 .monitor-visitor-list {
   border-radius: 10px;
   background: color-mix(in srgb, var(--foreground-color) 4.5%, transparent);
@@ -1867,9 +2089,10 @@
   align-items: baseline;
   gap: 8px;
 }
-.monitor-visitor-ip {
-  font-size: 13.5px;
-  font-weight: 500;
+  .monitor-visitor-ip {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--foreground-color) 56%, transparent);
 }
 .monitor-visitor-device {
   font-size: 12px;
@@ -2064,6 +2287,10 @@
     justify-content: space-between;
   }
   .monitor-drawer-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .monitor-fab-refresh {
+    right: 18px;
+    bottom: 20px;
   }
 }

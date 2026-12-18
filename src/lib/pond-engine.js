@@ -1,10 +1,5 @@
 /**
- * Editable reconstruction of the ASCII koi simulation served publicly by
- * https://www.daoho.dev/ (captured in work/exact-reference/0z_ajvj1fydu_.js).
- * This is reconstructed browser code, not the author's original development source.
- * The simulation and rendering equations are retained for visual fidelity. Symbols
- * have been renamed and compressed expression chains expanded for maintenance.
- * Third-party analytics has been removed. No original compiled bundle is loaded.
+ * Canvas 2D ASCII koi pond simulation and renderer.
  *
  * Integration: new PondController(canvas, onStats); setTheme(light); destroy().
  * Mark content with data-koi-avoid for dimming/avoidance; data-koi-ignore disables

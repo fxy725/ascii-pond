@@ -1,5 +1,10 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { isMonitorEnabled } from "@/lib/monitor-auth";
+import {
+  isMonitorCookieValid,
+  isMonitorEnabled,
+  MONITOR_COOKIE_NAME,
+} from "@/lib/monitor-auth";
 import {
   appendMonitorEvent,
   extractClientIp,
@@ -22,6 +27,12 @@ function cleanText(value: unknown, maxLen: number): string {
 
 export async function POST(request: Request) {
   if (!isMonitorEnabled()) {
+    return new NextResponse(null, { status: 204 });
+  }
+
+  // Ignore visits from any browser/device authenticated as the site admin (VPN-proof).
+  const cookieStore = await cookies();
+  if (isMonitorCookieValid(cookieStore.get(MONITOR_COOKIE_NAME)?.value)) {
     return new NextResponse(null, { status: 204 });
   }
 

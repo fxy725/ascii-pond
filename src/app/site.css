@@ -1559,8 +1559,11 @@
   border-radius: 6px;
   padding: 6px 11px;
   background: transparent;
-  color: color-mix(in srgb, var(--foreground-color) 65%, transparent);
+  color: color-mix(in srgb, var(--foreground-color) 58%, transparent);
   font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease;
 }
@@ -1570,15 +1573,20 @@
 .monitor-seg-btn[data-active="true"] {
   background: color-mix(in srgb, var(--foreground-color) 12%, transparent);
   color: var(--foreground-color);
-  font-weight: 500;
 }
 .monitor-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: 0;
   border-radius: 8px;
   padding: 7px 14px;
   background: color-mix(in srgb, var(--foreground-color) 7%, transparent);
   color: var(--foreground-color);
   font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.14s ease, opacity 0.14s ease;
 }
@@ -1586,8 +1594,22 @@
   background: color-mix(in srgb, var(--foreground-color) 13%, transparent);
 }
 .monitor-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.55;
   cursor: default;
+}
+.monitor-btn-refresh {
+  min-width: 72px;
+}
+.monitor-refresh-icon {
+  flex: 0 0 auto;
+}
+.monitor-btn-refresh[data-loading="true"] .monitor-refresh-icon {
+  animation: demo-spin 0.75s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .monitor-btn-refresh[data-loading="true"] .monitor-refresh-icon {
+    animation: none;
+  }
 }
 .monitor-btn-primary {
   background: var(--foreground-color);
@@ -1733,6 +1755,14 @@
   overflow-x: auto;
   border-radius: 10px;
   background: color-mix(in srgb, var(--foreground-color) 4.5%, transparent);
+}
+.monitor-tab-panel {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+}
+.monitor-tab-panel .monitor-empty {
+  margin: auto;
 }
 .monitor-table {
   width: 100%;

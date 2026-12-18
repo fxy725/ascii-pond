@@ -122,6 +122,30 @@ export default function MonitorDashboard({
     );
   }, [stats, ipQuery]);
 
+  const filteredWatches = useMemo(() => {
+    if (!stats) return [];
+    const q = ipQuery.trim().toLowerCase();
+    if (!q) return stats.recentWatches;
+    return stats.recentWatches.filter(
+      (w) =>
+        w.ip.toLowerCase().includes(q) ||
+        w.videoTitle.toLowerCase().includes(q) ||
+        w.chapters.some((c) => c.toLowerCase().includes(q)),
+    );
+  }, [stats, ipQuery]);
+
+  const filteredVisits = useMemo(() => {
+    if (!stats) return [];
+    const q = ipQuery.trim().toLowerCase();
+    if (!q) return stats.recentVisits;
+    return stats.recentVisits.filter(
+      (r) =>
+        r.ip.toLowerCase().includes(q) ||
+        r.path.toLowerCase().includes(q) ||
+        r.referrer.toLowerCase().includes(q),
+    );
+  }, [stats, ipQuery]);
+
   const maxDailyPv = useMemo(() => {
     if (!stats) return 1;
     return Math.max(1, ...stats.daily.map((d) => d.pageViews));
@@ -166,7 +190,7 @@ export default function MonitorDashboard({
           <h1>站点监控</h1>
           <p className="monitor-subtitle">
             {stats
-              ? `更新于 ${formatTime(stats.generatedAt)}`
+              ? `更新于 ${formatTime(stats.generatedAt)} · 当前设备已自动排除统计`
               : "正在加载数据…"}
           </p>
         </div>
@@ -200,11 +224,28 @@ export default function MonitorDashboard({
           </label>
           <button
             type="button"
-            className="monitor-btn"
+            className="monitor-btn monitor-btn-refresh"
+            data-loading={loading}
             onClick={() => void fetchStats()}
             disabled={loading}
+            aria-busy={loading}
           >
-            {loading ? "刷新中…" : "刷新"}
+            <svg
+              className="monitor-refresh-icon"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            <span>刷新</span>
           </button>
           <button
             type="button"
@@ -397,20 +438,18 @@ export default function MonitorDashboard({
                   页面访问明细 ({stats.recentVisits.length})
                 </button>
               </div>
-              {logTab === "visitors" && (
-                <input
-                  type="search"
-                  value={ipQuery}
-                  onChange={(e) => setIpQuery(e.target.value)}
-                  placeholder="筛选 IP / 页面 / 视频…"
-                  className="monitor-search"
-                />
-              )}
+              <input
+                type="search"
+                value={ipQuery}
+                onChange={(e) => setIpQuery(e.target.value)}
+                placeholder="筛选 IP / 页面 / 视频…"
+                className="monitor-search"
+              />
             </div>
 
-            {logTab === "visitors" && (
-              <div className="monitor-table-wrap">
-                {filteredVisitors.length === 0 ? (
+            <div className="monitor-table-wrap monitor-tab-panel">
+              {logTab === "visitors" &&
+                (filteredVisitors.length === 0 ? (
                   <p className="monitor-empty">暂无匹配的访客 IP。</p>
                 ) : (
                   <table className="monitor-table">
@@ -463,13 +502,10 @@ export default function MonitorDashboard({
                       ))}
                     </tbody>
                   </table>
-                )}
-              </div>
-            )}
+                ))}
 
-            {logTab === "watches" && (
-              <div className="monitor-table-wrap">
-                {stats.recentWatches.length === 0 ? (
+              {logTab === "watches" &&
+                (filteredWatches.length === 0 ? (
                   <p className="monitor-empty">暂无视频观看记录。</p>
                 ) : (
                   <table className="monitor-table">
@@ -484,7 +520,7 @@ export default function MonitorDashboard({
                       </tr>
                     </thead>
                     <tbody>
-                      {stats.recentWatches.map((w) => (
+                      {filteredWatches.map((w) => (
                         <tr key={w.watchId}>
                           <td className="monitor-mono">{formatTime(w.ts)}</td>
                           <td className="monitor-mono">{w.ip}</td>
@@ -504,13 +540,10 @@ export default function MonitorDashboard({
                       ))}
                     </tbody>
                   </table>
-                )}
-              </div>
-            )}
+                ))}
 
-            {logTab === "visits" && (
-              <div className="monitor-table-wrap">
-                {stats.recentVisits.length === 0 ? (
+              {logTab === "visits" &&
+                (filteredVisits.length === 0 ? (
                   <p className="monitor-empty">暂无页面访问记录。</p>
                 ) : (
                   <table className="monitor-table">
@@ -525,7 +558,7 @@ export default function MonitorDashboard({
                       </tr>
                     </thead>
                     <tbody>
-                      {stats.recentVisits.map((r) => (
+                      {filteredVisits.map((r) => (
                         <tr key={r.visitId}>
                           <td className="monitor-mono">{formatTime(r.ts)}</td>
                           <td className="monitor-mono">{r.ip}</td>
@@ -542,9 +575,8 @@ export default function MonitorDashboard({
                       ))}
                     </tbody>
                   </table>
-                )}
-              </div>
-            )}
+                ))}
+            </div>
           </section>
         </>
       )}

@@ -1669,14 +1669,24 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
+.monitor-trend-card {
+  padding: 14px 14px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--foreground-color) 4.5%, transparent);
+}
+.monitor-trend-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--foreground-color) 62%, transparent);
+  margin-bottom: 10px;
+}
 .monitor-trend {
   display: grid;
   grid-template-columns: repeat(14, minmax(0, 1fr));
   gap: 6px;
-  padding: 16px 14px 12px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--foreground-color) 4.5%, transparent);
-  height: 148px;
+  height: 120px;
 }
 .monitor-trend-col {
   display: flex;
@@ -1705,8 +1715,10 @@
 }
 .monitor-trend-day {
   font-family: var(--font-geist-mono), monospace;
-  font-size: 10px;
-  color: color-mix(in srgb, var(--foreground-color) 42%, transparent);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--foreground-color) 46%, transparent);
 }
 .monitor-list {
   display: flex;
@@ -1810,6 +1822,97 @@
   font-size: 13px;
   color: color-mix(in srgb, var(--foreground-color) 48%, transparent);
 }
+.monitor-visitor-list {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--foreground-color) 4.5%, transparent);
+  overflow: hidden;
+}
+.monitor-visitor-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 16px;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--foreground-color) 7%, transparent);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.14s ease;
+}
+.monitor-visitor-row:last-child {
+  border-bottom: 0;
+}
+.monitor-visitor-row:hover,
+.monitor-visitor-row:focus-visible {
+  background: color-mix(in srgb, var(--foreground-color) 6%, transparent);
+  outline: none;
+}
+.monitor-visitor-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.monitor-visitor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.monitor-visitor-ip {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.monitor-visitor-device {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--foreground-color) 50%, transparent);
+}
+.monitor-visitor-meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--foreground-color) 62%, transparent);
+}
+.monitor-visitor-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+.monitor-visitor-chevron {
+  font-size: 18px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--foreground-color) 38%, transparent);
+}
+.monitor-detail-top {
+  margin-bottom: 16px;
+}
+.monitor-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--foreground-color) 62%, transparent);
+  text-decoration: none;
+  transition: color 0.14s ease;
+}
+.monitor-back-link:hover {
+  color: var(--foreground-color);
+}
+.monitor-card-value-sm {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.monitor-progress-track {
+  margin-top: 10px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground-color) 10%, transparent);
+  overflow: hidden;
+}
+.monitor-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--foreground-color) 56%, transparent);
+}
 @media (max-width: 900px) {
   .monitor-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1822,11 +1925,23 @@
   .monitor-page {
     padding: max(116px, calc(15vw + 40px)) 16px 64px;
   }
+  .monitor-trend-card {
+    padding: 12px 10px 10px;
+  }
   .monitor-trend {
-    gap: 3px;
-    padding: 12px 8px 10px;
+    gap: 2px;
+    height: 108px;
   }
   .monitor-trend-day {
-    font-size: 9px;
+    font-size: 10px;
+  }
+  .monitor-visitor-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .monitor-visitor-right {
+    width: 100%;
+    justify-content: space-between;
   }
 }

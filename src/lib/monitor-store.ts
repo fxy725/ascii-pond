@@ -476,3 +476,24 @@ export function getMonitorStats(options: {
     daily,
   };
 }
+
+export type VisitorDetailPayload = {
+  ip: string;
+  summary: VisitorSummary | null;
+  visits: PageTrackRecord[];
+  watches: VideoTrackRecord[];
+};
+
+export function getVisitorDetail(
+  ip: string,
+  options: { rangeDays?: number; includeBots?: boolean } = {},
+): VisitorDetailPayload {
+  const stats = getMonitorStats({
+    rangeDays: options.rangeDays ?? 0,
+    includeBots: options.includeBots ?? true,
+  });
+  const summary = stats.visitors.find((v) => v.ip === ip) ?? null;
+  const visits = stats.recentVisits.filter((r) => r.ip === ip);
+  const watches = stats.recentWatches.filter((w) => w.ip === ip);
+  return { ip, summary, visits, watches };
+}

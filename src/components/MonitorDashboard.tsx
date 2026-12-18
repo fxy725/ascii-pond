@@ -361,22 +361,43 @@ export default function MonitorDashboard({
     return () => window.removeEventListener("popstate", readFromUrl);
   }, []);
 
-  // Lock background page scroll cleanly (zero horizontal shift) while drawer is open.
+  // Lock background page scroll cleanly (zero horizontal shift, wheel-proof) while drawer is open.
   useEffect(() => {
     if (!selectedVisitId) return;
     const html = document.documentElement;
     const body = document.body;
     const sbWidth = window.innerWidth - html.clientWidth;
     const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
     const prevBodyPadding = body.style.paddingRight;
 
     html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
     if (sbWidth > 0) {
       body.style.paddingRight = `${sbWidth}px`;
     }
 
+    const blockOutsideWheel = (event: WheelEvent) => {
+      const scrollHost = drawerBodyRef.current;
+      if (!scrollHost || !scrollHost.contains(event.target as Node)) {
+        event.preventDefault();
+        return;
+      }
+      const { scrollTop, scrollHeight, clientHeight } = scrollHost;
+      const atTop = scrollTop <= 0 && event.deltaY < 0;
+      const atBottom =
+        scrollTop + clientHeight >= scrollHeight - 1 && event.deltaY > 0;
+      if (scrollHeight <= clientHeight || atTop || atBottom) {
+        event.preventDefault();
+      }
+    };
+
+    window.addEventListener("wheel", blockOutsideWheel, { passive: false });
+
     return () => {
+      window.removeEventListener("wheel", blockOutsideWheel);
       html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
       body.style.paddingRight = prevBodyPadding;
     };
   }, [selectedVisitId]);

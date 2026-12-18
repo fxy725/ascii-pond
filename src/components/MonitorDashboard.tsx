@@ -149,6 +149,13 @@ function computeIpGroups(visits: VisitRecordItem[]): Array<{
   return result;
 }
 
+function getPrimaryTag(tags: MonitorTag[]): MonitorTag | "normal" {
+  if (tags.includes("admin")) return "admin";
+  if (tags.includes("bot")) return "bot";
+  if (tags.includes("sample")) return "sample";
+  return "normal";
+}
+
 function matchesFilter(
   visit: VisitRecordItem,
   enabled: Record<FilterCategory, boolean>,
@@ -863,6 +870,13 @@ export default function MonitorDashboard({
                               )}
                             </span>
                             <span>{opt.label}</span>
+                            {opt.key !== "normal" && (
+                              <span
+                                className="monitor-filter-swatch"
+                                data-tag={opt.key}
+                                aria-hidden="true"
+                              />
+                            )}
                           </span>
                           <span className="monitor-mono monitor-muted">
                             {categoryCounts[opt.key]}
@@ -881,11 +895,13 @@ export default function MonitorDashboard({
               ) : (
                 filteredVisits.map((v, idx) => {
                   const group = ipGroups[idx];
+                  const primaryTag = getPrimaryTag(v.tags);
                   return (
                     <button
                       key={v.visitId}
                       type="button"
                       className="monitor-visit-row"
+                      data-tag-tint={primaryTag}
                       data-ip-group={group.pos}
                       style={
                         group.color
@@ -894,10 +910,13 @@ export default function MonitorDashboard({
                       }
                       onClick={() => openVisit(v.visitId)}
                     >
-                      <div className="monitor-visit-col-client">
+                      <div className="monitor-visit-col-ip">
                         <span className="monitor-mono monitor-visit-ip">
                           {v.ip}
                         </span>
+                      </div>
+
+                      <div className="monitor-visit-col-device">
                         <span className="monitor-pill">
                           {formatDeviceName(v.device)}
                         </span>
@@ -908,15 +927,6 @@ export default function MonitorDashboard({
                         <span className="monitor-visit-page-name">
                           {formatPageName(v.path)}
                         </span>
-                        {v.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="monitor-badge"
-                            data-tag={tag}
-                          >
-                            {TAG_LABELS[tag]}
-                          </span>
-                        ))}
                       </div>
 
                       <div className="monitor-visit-col-metrics">
@@ -1130,23 +1140,13 @@ export default function MonitorDashboard({
                           key={other.visitId}
                           type="button"
                           className="monitor-sibling-row"
+                          data-tag-tint={getPrimaryTag(other.tags)}
                           onClick={() => openVisit(other.visitId, true)}
                         >
                           <div className="monitor-sibling-left">
-                            <div className="monitor-visitor-head">
-                              <span className="monitor-visit-page-name">
-                                {formatPageName(other.path)}
-                              </span>
-                              {other.tags.map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="monitor-badge"
-                                  data-tag={tag}
-                                >
-                                  {TAG_LABELS[tag]}
-                                </span>
-                              ))}
-                            </div>
+                            <span className="monitor-visit-page-name">
+                              {formatPageName(other.path)}
+                            </span>
                             <div className="monitor-sibling-metrics">
                               <span>停留 {formatDuration(other.durationSec)}</span>
                               <span>阅读 {other.maxScrollPct}%</span>

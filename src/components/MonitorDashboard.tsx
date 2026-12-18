@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -106,6 +107,46 @@ function formatTrendMonthLabel(dates: string[]): string {
   if (y1 === y2 && n1 === n2) return `${y1}年${n1}月`;
   if (y1 === y2) return `${y1}年${n1}月 – ${n2}月`;
   return `${y1}年${n1}月 – ${y2}年${n2}月`;
+}
+
+const IP_GROUP_COLORS = [
+  "#6e9fb8",
+  "#c48d4b",
+  "#7da684",
+  "#9e82bd",
+  "#c4726a",
+];
+
+type IpGroupPosition = "none" | "start" | "mid" | "end";
+
+function computeIpGroups(visits: VisitRecordItem[]): Array<{
+  pos: IpGroupPosition;
+  color: string;
+}> {
+  const result: Array<{ pos: IpGroupPosition; color: string }> = visits.map(
+    () => ({ pos: "none", color: "" }),
+  );
+  let colorIndex = 0;
+  let i = 0;
+  while (i < visits.length) {
+    let j = i + 1;
+    while (j < visits.length && visits[j].ip === visits[i].ip) {
+      j += 1;
+    }
+    const len = j - i;
+    if (len >= 2) {
+      const color = IP_GROUP_COLORS[colorIndex % IP_GROUP_COLORS.length];
+      colorIndex += 1;
+      for (let k = i; k < j; k += 1) {
+        result[k] = {
+          pos: k === i ? "start" : k === j - 1 ? "end" : "mid",
+          color,
+        };
+      }
+    }
+    i = j;
+  }
+  return result;
 }
 
 function matchesFilter(
@@ -521,6 +562,11 @@ export default function MonitorDashboard({
     return stats.visits.filter((v) => matchesFilter(v, filters));
   }, [stats, filters]);
 
+  const ipGroups = useMemo(
+    () => computeIpGroups(filteredVisits),
+    [filteredVisits],
+  );
+
   const summary = useMemo(() => {
     const ips = new Set<string>();
     let videoWatches = 0;
@@ -776,26 +822,54 @@ export default function MonitorDashboard({
                 </button>
                 {filterOpen && (
                   <div className="monitor-filter-menu" role="menu">
-                    {FILTER_OPTIONS.map((opt) => (
-                      <label key={opt.key} className="monitor-filter-item">
-                        <span className="monitor-filter-item-left">
-                          <input
-                            type="checkbox"
-                            checked={filters[opt.key]}
-                            onChange={(e) =>
-                              setFilters((prev) => ({
-                                ...prev,
-                                [opt.key]: e.target.checked,
-                              }))
-                            }
-                          />
-                          <span>{opt.label}</span>
-                        </span>
-                        <span className="monitor-mono monitor-muted">
-                          {categoryCounts[opt.key]}
-                        </span>
-                      </label>
-                    ))}
+                    {FILTER_OPTIONS.map((opt) => {
+                      const checked = filters[opt.key];
+                      return (
+                        <label
+                          key={opt.key}
+                          className="monitor-filter-item"
+                          data-checked={checked}
+                        >
+                          <span className="monitor-filter-item-left">
+                            <input
+                              type="checkbox"
+                              className="sr-only"
+                              checked={checked}
+                              onChange={(e) =>
+                                setFilters((prev) => ({
+                                  ...prev,
+                                  [opt.key]: e.target.checked,
+                                }))
+                              }
+                            />
+                            <span
+                              className="monitor-checkbox-box"
+                              data-checked={checked}
+                              aria-hidden="true"
+                            >
+                              {checked && (
+                                <svg
+                                  width="10"
+                                  height="10"
+                                  viewBox="0 0 16 16"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.4"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="M3.2 8.4 6.5 11.6 12.8 4.6" />
+                                </svg>
+                              )}
+                            </span>
+                            <span>{opt.label}</span>
+                          </span>
+                          <span className="monitor-mono monitor-muted">
+                            {categoryCounts[opt.key]}
+                          </span>
+                        </label>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -805,80 +879,89 @@ export default function MonitorDashboard({
               {filteredVisits.length === 0 ? (
                 <p className="monitor-empty">当前过滤条件下暂无访问记录</p>
               ) : (
-                filteredVisits.map((v) => (
-                  <button
-                    key={v.visitId}
-                    type="button"
-                    className="monitor-visit-row"
-                    onClick={() => openVisit(v.visitId)}
-                  >
-                    <div className="monitor-visit-col-page">
-                      <span className="monitor-visit-page-name">
-                        {formatPageName(v.path)}
-                      </span>
-                      {v.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="monitor-badge"
-                          data-tag={tag}
-                        >
-                          {TAG_LABELS[tag]}
+                filteredVisits.map((v, idx) => {
+                  const group = ipGroups[idx];
+                  return (
+                    <button
+                      key={v.visitId}
+                      type="button"
+                      className="monitor-visit-row"
+                      data-ip-group={group.pos}
+                      style={
+                        group.color
+                          ? ({ "--ip-group-color": group.color } as CSSProperties)
+                          : undefined
+                      }
+                      onClick={() => openVisit(v.visitId)}
+                    >
+                      <div className="monitor-visit-col-client">
+                        <span className="monitor-mono monitor-visit-ip">
+                          {v.ip}
                         </span>
-                      ))}
-                    </div>
-
-                    <div className="monitor-visit-col-client">
-                      <span className="monitor-mono monitor-visit-ip">
-                        {v.ip}
-                      </span>
-                      <span className="monitor-pill">
-                        {formatDeviceName(v.device)}
-                      </span>
-                      <span className="monitor-pill">{v.browser}</span>
-                    </div>
-
-                    <div className="monitor-visit-col-metrics">
-                      <span className="monitor-metric-pair">
-                        <span className="monitor-metric-k">停留</span>
-                        <span className="monitor-mono">
-                          {formatDuration(v.durationSec)}
+                        <span className="monitor-pill">
+                          {formatDeviceName(v.device)}
                         </span>
-                      </span>
-                      <span className="monitor-metric-pair">
-                        <span className="monitor-metric-k">阅读</span>
-                        <span className="monitor-mono">{v.maxScrollPct}%</span>
-                      </span>
-                      {v.watches.length > 0 && (
+                        <span className="monitor-pill">{v.browser}</span>
+                      </div>
+
+                      <div className="monitor-visit-col-page">
+                        <span className="monitor-visit-page-name">
+                          {formatPageName(v.path)}
+                        </span>
+                        {v.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="monitor-badge"
+                            data-tag={tag}
+                          >
+                            {TAG_LABELS[tag]}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="monitor-visit-col-metrics">
                         <span className="monitor-metric-pair">
-                          <span className="monitor-metric-k">视频</span>
+                          <span className="monitor-metric-k">停留</span>
                           <span className="monitor-mono">
-                            {v.watches.length}
+                            {formatDuration(v.durationSec)}
                           </span>
                         </span>
-                      )}
-                    </div>
+                        <span className="monitor-metric-pair">
+                          <span className="monitor-metric-k">阅读</span>
+                          <span className="monitor-mono">{v.maxScrollPct}%</span>
+                        </span>
+                        {v.watches.length > 0 && (
+                          <span className="monitor-metric-pair">
+                            <span className="monitor-metric-k">视频</span>
+                            <span className="monitor-mono">
+                              {v.watches.length}
+                            </span>
+                          </span>
+                        )}
+                      </div>
 
-                    <div className="monitor-visit-col-time">
-                      <span className="monitor-mono monitor-muted">
-                        {formatTime(v.ts)}
-                      </span>
-                      <svg
-                        className="monitor-row-chevron"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="m9 6 6 6-6 6" />
-                      </svg>
-                    </div>
-                  </button>
-                ))
+                      <div className="monitor-visit-col-time">
+                        <span className="monitor-mono monitor-muted">
+                          {formatTime(v.ts)}
+                        </span>
+                        <svg
+                          className="monitor-row-chevron"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m9 6 6 6-6 6" />
+                        </svg>
+                      </div>
+                    </button>
+                  );
+                })
               )}
             </div>
           </section>

@@ -5,7 +5,7 @@ import {
   isMonitorEnabled,
   MONITOR_COOKIE_NAME,
 } from "@/lib/monitor-auth";
-import { setAdminVisitMark } from "@/lib/monitor-store";
+import { setAdminIpMark } from "@/lib/monitor-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,19 +21,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let body: { visitId?: unknown; admin?: unknown };
+  let body: { ip?: unknown; admin?: unknown };
   try {
-    body = (await request.json()) as { visitId?: unknown; admin?: unknown };
+    body = (await request.json()) as { ip?: unknown; admin?: unknown };
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const visitId =
-    typeof body.visitId === "string" ? body.visitId.trim().slice(0, 64) : "";
-  if (!visitId || typeof body.admin !== "boolean") {
+  const ip = typeof body.ip === "string" ? body.ip.trim().slice(0, 64) : "";
+  if (!ip || typeof body.admin !== "boolean") {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  const marked = setAdminVisitMark(visitId, body.admin);
-  return NextResponse.json({ ok: true, visitId, admin: marked });
+  const marked = setAdminIpMark(ip, body.admin);
+  return NextResponse.json({ ok: true, ip, admin: marked });
 }

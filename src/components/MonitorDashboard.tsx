@@ -489,7 +489,7 @@ export default function MonitorDashboard({
         return {
           ...prev,
           visits: prev.visits.map((item) => {
-            if (item.visitId !== visit.visitId) return item;
+            if (item.ip !== visit.ip) return item;
             const nextTags = nextAdmin
               ? Array.from(new Set<MonitorTag>([...item.tags, "admin"]))
               : item.tags.filter((t) => t !== "admin");
@@ -501,7 +501,7 @@ export default function MonitorDashboard({
         const res = await fetch("/api/monitor/tag", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ visitId: visit.visitId, admin: nextAdmin }),
+          body: JSON.stringify({ ip: visit.ip, admin: nextAdmin }),
         });
         if (!res.ok) {
           void fetchStats(false);

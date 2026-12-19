@@ -71,7 +71,8 @@ export type MonitorStatsPayload = {
 };
 
 type AdminMarksFile = {
-  visitIds: string[];
+  ips?: string[];
+  visitIds?: string[];
 };
 
 function getDataDir(): string {
@@ -89,11 +90,15 @@ function getAdminMarksFile(): string {
   return path.join(getDataDir(), "admin-marks.json");
 }
 
+function normalizeIp(ip: string): string {
+  const trimmed = ip.trim();
+  return trimmed.startsWith("::ffff:") ? trimmed.slice(7) : trimmed;
+}
+
 export function extractClientIp(headers: Headers): string {
   const realIp = headers.get("x-real-ip")?.trim();
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const raw = realIp || forwarded || "127.0.0.1";
-  return raw.startsWith("::ffff:") ? raw.slice(7) : raw;
+  return normalizeIp(realIp || forwarded || "127.0.0.1");
 }
 
 export function parseUserAgent(ua: string): {
@@ -134,17 +139,51 @@ export function appendMonitorEvent(record: MonitorEventRecord): void {
   fs.appendFileSync(filePath, `${JSON.stringify(record)}\n`, "utf8");
 }
 
-export function readAdminVisitIds(): Set<string> {
+function resolveIpsFromVisitIds(visitIds: string[]): Set<string> {
+  const resolved = new Set<string>();
+  if (visitIds.length === 0) return resolved;
+  const targetIds = new Set(visitIds);
+  const filePath = getDataFile();
+  if (!fs.existsSync(filePath)) return resolved;
+  try {
+    const lines = fs.readFileSync(filePath, "utf8").split("\n");
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      let rec: MonitorEventRecord;
+      try {
+        rec = JSON.parse(line) as MonitorEventRecord;
+      } catch {
+        continue;
+      }
+      if (rec.type === "page" && targetIds.has(rec.visitId) && rec.ip) {
+        resolved.add(normalizeIp(rec.ip));
+      }
+    }
+  } catch {
+    // Ignore read errors during legacy migration.
+  }
+  return resolved;
+}
+
+export function readAdminIps(): Set<string> {
   const filePath = getAdminMarksFile();
   if (!fs.existsSync(filePath)) return new Set();
   try {
     const parsed = JSON.parse(
       fs.readFileSync(filePath, "utf8"),
     ) as Partial<AdminMarksFile>;
-    if (Array.isArray(parsed.visitIds)) {
+    if (Array.isArray(parsed.ips)) {
       return new Set(
-        parsed.visitIds.filter((id): id is string => typeof id === "string"),
+        parsed.ips
+          .filter((ip): ip is string => typeof ip === "string" && ip.trim().length > 0)
+          .map(normalizeIp),
       );
+    }
+    if (Array.isArray(parsed.visitIds) && parsed.visitIds.length > 0) {
+      const legacyIds = parsed.visitIds.filter(
+        (id): id is string => typeof id === "string" && id.trim().length > 0,
+      );
+      return resolveIpsFromVisitIds(legacyIds);
     }
   } catch {
     // Ignore malformed marks file.
@@ -152,18 +191,20 @@ export function readAdminVisitIds(): Set<string> {
   return new Set();
 }
 
-export function setAdminVisitMark(visitId: string, marked: boolean): boolean {
-  const set = readAdminVisitIds();
-  if (marked) set.add(visitId);
-  else set.delete(visitId);
+export function setAdminIpMark(ip: string, marked: boolean): boolean {
+  const normalized = normalizeIp(ip);
+  if (!normalized) return false;
+  const set = readAdminIps();
+  if (marked) set.add(normalized);
+  else set.delete(normalized);
   const filePath = getAdminMarksFile();
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(
     filePath,
-    JSON.stringify({ visitIds: Array.from(set) }, null, 2),
+    JSON.stringify({ ips: Array.from(set) }, null, 2),
     "utf8",
   );
-  return set.has(visitId);
+  return set.has(normalized);
 }
 
 export function formatLocalDay(ts: number): string {
@@ -211,7 +252,7 @@ export function getMonitorStats(options: {
   const filePath = getDataFile();
   const now = Date.now();
   const cutoff = rangeDays > 0 ? now - rangeDays * 24 * 3600 * 1000 : 0;
-  const adminIds = readAdminVisitIds();
+  const adminIps = readAdminIps();
 
   const visitsById = new Map<string, PageTrackRecord>();
   const watchesById = new Map<string, VideoTrackRecord>();
@@ -306,7 +347,7 @@ export function getMonitorStats(options: {
     const tags: MonitorTag[] = [];
     if (v.isSample) tags.push("sample");
     if (v.isBot) tags.push("bot");
-    if (adminIds.has(v.visitId)) tags.push("admin");
+    if (adminIps.has(normalizeIp(v.ip))) tags.push("admin");
     return {
       visitId: v.visitId,
       ts: v.ts,

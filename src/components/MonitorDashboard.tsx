@@ -21,6 +21,16 @@ import type {
 
 type FilterCategory = "normal" | MonitorTag;
 
+const FILTER_STORAGE_KEY = "kakaa:monitor:filters:v1";
+
+const DEFAULT_FILTERS: Record<FilterCategory, boolean> = {
+  normal: true,
+  bot: false,
+  junk: false,
+  admin: true,
+  sample: true,
+};
+
 const FILTER_OPTIONS: Array<{ key: FilterCategory; label: string }> = [
   { key: "normal", label: "普通" },
   { key: "bot", label: "机器人" },
@@ -318,15 +328,40 @@ export default function MonitorDashboard({
   const [manualRefreshing, setManualRefreshing] = useState(false);
   const [loadError, setLoadError] = useState("");
 
-  const [filters, setFilters] = useState<Record<FilterCategory, boolean>>({
-    normal: true,
-    bot: false,
-    junk: false,
-    admin: true,
-    sample: true,
-  });
+  const [filters, setFilters] =
+    useState<Record<FilterCategory, boolean>>(DEFAULT_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
   const filterWrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(FILTER_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<Record<FilterCategory, unknown>>;
+      if (!parsed || typeof parsed !== "object") return;
+      setFilters((prev) => ({
+        normal: typeof parsed.normal === "boolean" ? parsed.normal : prev.normal,
+        bot: typeof parsed.bot === "boolean" ? parsed.bot : prev.bot,
+        junk: typeof parsed.junk === "boolean" ? parsed.junk : prev.junk,
+        admin: typeof parsed.admin === "boolean" ? parsed.admin : prev.admin,
+        sample: typeof parsed.sample === "boolean" ? parsed.sample : prev.sample,
+      }));
+    } catch {
+      // Ignore malformed or unavailable localStorage.
+    }
+  }, []);
+
+  const updateFilter = useCallback((key: FilterCategory, checked: boolean) => {
+    setFilters((prev) => {
+      const next = { ...prev, [key]: checked };
+      try {
+        window.localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors in restricted contexts.
+      }
+      return next;
+    });
+  }, []);
 
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null);
   const [markingAdmin, setMarkingAdmin] = useState(false);
@@ -848,10 +883,7 @@ export default function MonitorDashboard({
                               className="sr-only"
                               checked={checked}
                               onChange={(e) =>
-                                setFilters((prev) => ({
-                                  ...prev,
-                                  [opt.key]: e.target.checked,
-                                }))
+                                updateFilter(opt.key, e.target.checked)
                               }
                             />
                             <span

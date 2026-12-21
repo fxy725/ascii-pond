@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export type MonitorTag = "bot" | "admin" | "sample";
+export type MonitorTag = "bot" | "admin" | "sample" | "junk";
 
 export type PageTrackRecord = {
   type: "page";
@@ -344,10 +344,13 @@ export function getMonitorStats(options: {
   }
 
   const visits: VisitRecordItem[] = rawVisits.slice(0, 400).map((v) => {
+    const watches = watchesByVisitId.get(v.visitId) ?? [];
+    const durationSec = Math.round(v.durationSec);
     const tags: MonitorTag[] = [];
     if (v.isSample) tags.push("sample");
     if (v.isBot) tags.push("bot");
     if (adminIps.has(normalizeIp(v.ip))) tags.push("admin");
+    if (durationSec <= 0 && watches.length === 0) tags.push("junk");
     return {
       visitId: v.visitId,
       ts: v.ts,
@@ -356,10 +359,10 @@ export function getMonitorStats(options: {
       browser: v.browser,
       path: v.path,
       referrer: v.referrer,
-      durationSec: Math.round(v.durationSec),
+      durationSec,
       maxScrollPct: Math.round(v.maxScrollPct),
       tags,
-      watches: watchesByVisitId.get(v.visitId) ?? [],
+      watches,
     };
   });
 

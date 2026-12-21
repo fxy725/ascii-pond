@@ -24,12 +24,14 @@ type FilterCategory = "normal" | MonitorTag;
 const FILTER_OPTIONS: Array<{ key: FilterCategory; label: string }> = [
   { key: "normal", label: "普通" },
   { key: "bot", label: "机器人" },
+  { key: "junk", label: "垃圾" },
   { key: "admin", label: "管理者" },
   { key: "sample", label: "示例" },
 ];
 
 const TAG_LABELS: Record<MonitorTag, string> = {
   bot: "机器人",
+  junk: "垃圾",
   admin: "管理者",
   sample: "示例",
 };
@@ -152,6 +154,7 @@ function computeIpGroups(visits: VisitRecordItem[]): Array<{
 function getPrimaryTag(tags: MonitorTag[]): MonitorTag | "normal" {
   if (tags.includes("admin")) return "admin";
   if (tags.includes("bot")) return "bot";
+  if (tags.includes("junk")) return "junk";
   if (tags.includes("sample")) return "sample";
   return "normal";
 }
@@ -318,6 +321,7 @@ export default function MonitorDashboard({
   const [filters, setFilters] = useState<Record<FilterCategory, boolean>>({
     normal: true,
     bot: false,
+    junk: false,
     admin: true,
     sample: true,
   });
@@ -553,6 +557,7 @@ export default function MonitorDashboard({
     const counts: Record<FilterCategory, number> = {
       normal: 0,
       bot: 0,
+      junk: 0,
       admin: 0,
       sample: 0,
     };

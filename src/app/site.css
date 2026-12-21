@@ -1964,6 +1964,9 @@
 .monitor-filter-swatch[data-tag="bot"] {
   background: #5f92b3;
 }
+.monitor-filter-swatch[data-tag="junk"] {
+  background: #b86b64;
+}
 .monitor-filter-swatch[data-tag="admin"] {
   background: #c9863c;
 }
@@ -1995,6 +1998,10 @@
 .monitor-badge[data-tag="bot"] {
   background: color-mix(in srgb, #6a8fa8 22%, transparent);
   color: color-mix(in srgb, #8eb9d6 88%, var(--foreground-color));
+}
+.monitor-badge[data-tag="junk"] {
+  background: color-mix(in srgb, #b86b64 22%, transparent);
+  color: color-mix(in srgb, #d9918a 88%, var(--foreground-color));
 }
 .monitor-badge[data-tag="admin"] {
   background: color-mix(in srgb, #c9863c 22%, transparent);
@@ -2261,6 +2268,14 @@
 .monitor-visit-row[data-tag-tint="bot"]:hover,
 .monitor-sibling-row[data-tag-tint="bot"]:hover {
   background: color-mix(in srgb, #5f92b3 15%, transparent);
+}
+.monitor-visit-row[data-tag-tint="junk"],
+.monitor-sibling-row[data-tag-tint="junk"] {
+  background: color-mix(in srgb, #b86b64 9%, transparent);
+}
+.monitor-visit-row[data-tag-tint="junk"]:hover,
+.monitor-sibling-row[data-tag-tint="junk"]:hover {
+  background: color-mix(in srgb, #b86b64 14%, transparent);
 }
 .monitor-visit-row[data-tag-tint="admin"],
 .monitor-sibling-row[data-tag-tint="admin"] {
